@@ -197,6 +197,7 @@ ROUTE_SYSTEM = (
     "status harus salah satu dari: " + ", ".join(ROUTE_STATUSES) + ". "
     "product_type harus salah satu dari daftar jenis produk yang diberikan (salin persis). "
     "trial_code disalin persis dari pertanyaan (format TRIAL-YYYYMMDD-HHMMSS). "
+    "fg_code adalah kode FG numerik 6 sampai 12 digit yang disalin persis dari pertanyaan. "
     "limit dan days berupa angka bulat. "
     "section salah satu dari Packaging atau Filling. stage salah satu dari prepare, review, approval. "
     "department salah satu dari PROD, RNI, QAC, PRNI, PIE, PI. "
