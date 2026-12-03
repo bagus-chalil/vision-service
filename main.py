@@ -583,6 +583,34 @@ async def insight_summarize(body: InsightRequest):
     return {"status": "OK", "kind": body.kind, "text": text}
 
 
+class RouteIntent(BaseModel):
+    name: str
+    description: str = ""
+    params: list[str] = []
+
+
+class RouteRequest(BaseModel):
+    question: str
+    intents: list[RouteIntent]
+    product_types: list[str] = []
+
+
+@app.post("/api/insights/route")
+async def insight_route(body: RouteRequest):
+    """Closed-list intent routing for a consumer's chatbot: returns {intent, params, confidence} as
+    JSON, never a free answer. A miss is intent null (still 200). The consumer re-validates and runs
+    its own read-only tool. Nothing is stored here."""
+    try:
+        result = await run_in_threadpool(
+            insights.route, body.question, [i.model_dump() for i in body.intents], body.product_types
+        )
+    except insights.InsightError as exc:
+        return JSONResponse(status_code=400, content={"status": "ERROR", "error": str(exc)})
+    except llm_extract.LlmUnavailable as exc:
+        return JSONResponse(status_code=503, content={"status": "ERROR", "error": f"Ollama tidak tersedia: {exc}"})
+    return {"status": "OK", **result}
+
+
 @app.get("/api/tube-emboss/field-types")
 def tube_emboss_field_types():
     """Lets the standalone tube emboss test page (tube_emboss.html) build

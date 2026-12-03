@@ -15,6 +15,7 @@ Rules baked into the kinds:
 
 Adding a kind = one entry in KINDS. Nothing is stored here.
 """
+import json
 import re
 
 import llm_extract
@@ -172,3 +173,130 @@ def summarize(kind, facts, language="id"):
 
 class AdvisoryViolation(Exception):
     """The answer recommended approve/reject/hold, which the Vision Service never lets through."""
+
+
+# --------------------------------------------------------------------------------------------------
+# Bot routing: pick ONE intent from a closed list for a question the consumer's own rules could not
+# place. Output is structured (intent + params), never a free answer; the consumer validates it again
+# and runs its own read-only tool. The model only classifies, it never answers or decides.
+# --------------------------------------------------------------------------------------------------
+MAX_ROUTE_INTENTS = 30
+MAX_QUESTION_CHARS = 500
+ROUTE_STATUSES = ["Draft", "In Review", "Ready for Approval", "Approved", "Need Revision", "Rejected"]
+
+ROUTE_SYSTEM = (
+    "Kamu adalah pengklasifikasi pertanyaan untuk asisten aplikasi validasi trial pabrik kosmetik. "
+    "Tugasmu HANYA memilih satu intent dari daftar yang diberikan yang paling cocok dengan pertanyaan pengguna, "
+    "lalu mengisi parameternya. Kamu TIDAK menjawab pertanyaan dan TIDAK memberi saran atau keputusan. "
+    "Pertanyaan bisa berbahasa Indonesia, Inggris, atau Korea. "
+    "Balas dengan SATU objek JSON saja, tanpa teks lain, dengan bentuk persis: "
+    '{"intent": "<nama intent atau none>", "params": {...}, "confidence": <angka 0 sampai 1>}. '
+    'Jika tidak ada intent yang benar-benar cocok, atau pertanyaan di luar topik trial, pakai "none" dengan confidence 0. '
+    "Jangan menebak: lebih baik none daripada intent yang salah. "
+    "Aturan parameter: isi hanya parameter yang tercantum untuk intent itu dan hanya jika pertanyaan menyebutnya. "
+    "status harus salah satu dari: " + ", ".join(ROUTE_STATUSES) + ". "
+    "product_type harus salah satu dari daftar jenis produk yang diberikan (salin persis). "
+    "trial_code disalin persis dari pertanyaan (format TRIAL-YYYYMMDD-HHMMSS). "
+    "limit dan days berupa angka bulat. "
+    "section salah satu dari Packaging atau Filling. stage salah satu dari prepare, review, approval. "
+    "department salah satu dari PROD, RNI, QAC, PRNI, PIE, PI. "
+    "keyword adalah kata kunci pencarian apa adanya dari pertanyaan."
+)
+
+_JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
+
+
+def _route_prompt(question, intents, product_types):
+    lines = []
+    for item in intents:
+        params = ", ".join(item.get("params") or []) or "(tanpa parameter)"
+        lines.append(f"- {item['name']}: {item.get('description', '')} [parameter: {params}]")
+    types = ", ".join(product_types) if product_types else "(tidak ada)"
+    return (
+        "Daftar intent:\n" + "\n".join(lines) + "\n\n"
+        f"Jenis produk yang dikenal: {types}\n\n"
+        f"Pertanyaan pengguna: {question}"
+    )
+
+
+def _clean_route_intents(intents):
+    cleaned = []
+    for item in intents or []:
+        name = str((item or {}).get("name", "")).strip()
+        if not re.fullmatch(r"[a-z_]{2,40}", name):
+            raise InsightError(f"nama intent tidak valid: {name!r}")
+        cleaned.append({
+            "name": name,
+            "description": re.sub(r"\s+", " ", str(item.get("description", ""))).strip()[:200],
+            "params": [str(p) for p in (item.get("params") or [])][:8],
+        })
+    if not cleaned:
+        raise InsightError("daftar intent kosong")
+    if len(cleaned) > MAX_ROUTE_INTENTS:
+        raise InsightError(f"terlalu banyak intent (maks {MAX_ROUTE_INTENTS})")
+    return cleaned
+
+
+def parse_route(text, intents, product_types):
+    """Turn the model's raw text into {intent, params, confidence}. Anything malformed, an intent that
+    is not in the closed list, or a parameter the intent does not declare becomes a plain miss
+    (intent None), never an error: the consumer then falls back to its own "did you mean"."""
+    miss = {"intent": None, "params": {}, "confidence": 0.0}
+    match = _JSON_OBJECT.search(text or "")
+    if not match:
+        return miss
+    try:
+        data = json.loads(match.group(0))
+    except ValueError:
+        return miss
+    if not isinstance(data, dict):
+        return miss
+
+    by_name = {item["name"]: item for item in intents}
+    name = data.get("intent")
+    if name not in by_name:
+        return miss
+    try:
+        confidence = max(0.0, min(1.0, float(data.get("confidence", 0))))
+    except (TypeError, ValueError):
+        confidence = 0.0
+
+    allowed = set(by_name[name]["params"])
+    types_by_lower = {t.lower(): t for t in product_types}
+    params = {}
+    raw = data.get("params") if isinstance(data.get("params"), dict) else {}
+    for key, value in raw.items():
+        if key not in allowed or value is None or isinstance(value, (dict, list)):
+            continue
+        if key == "product_type":
+            value = types_by_lower.get(str(value).strip().lower())
+        elif key == "status":
+            value = next((s for s in ROUTE_STATUSES if s.lower() == str(value).strip().lower()), None)
+        elif key in ("limit", "days"):
+            try:
+                value = int(value)
+            except (TypeError, ValueError):
+                value = None
+        else:
+            value = str(value).strip()[:80] or None
+        if value is not None:
+            params[key] = value
+
+    return {"intent": name, "params": params, "confidence": confidence}
+
+
+def route(question, intents, product_types=None):
+    """Classify `question` into one of `intents`. Raises InsightError (bad request) or
+    llm_extract.LlmUnavailable (Ollama down, propagates)."""
+    question = re.sub(r"\s+", " ", str(question or "")).strip()
+    if not question:
+        raise InsightError("pertanyaan kosong")
+    if len(question) > MAX_QUESTION_CHARS:
+        raise InsightError(f"pertanyaan terlalu panjang (maks {MAX_QUESTION_CHARS} karakter)")
+    intents = _clean_route_intents(intents)
+    product_types = [str(t).strip() for t in (product_types or []) if str(t).strip()][:60]
+
+    text = llm_extract.chat_text(ROUTE_SYSTEM, _route_prompt(question, intents, product_types))
+    if not text.strip():
+        raise llm_extract.LlmUnavailable("jawaban kosong")
+    return parse_route(text, intents, product_types)
