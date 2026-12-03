@@ -18,7 +18,7 @@ FACTS = ["Batch 26X228/CKB, produk Lipstik A.", "2 item NOT OK: Packing Primary 
 # kinds listing
 r = client.get("/api/insights/kinds")
 assert r.status_code == 200 and r.json()["kinds"][0]["kind"] == "ipc_batch_summary", r.text
-assert {"ipc_client_issues", "trial_summary"} <= {k["kind"] for k in r.json()["kinds"]}, r.text
+assert {"ipc_client_issues", "trial_summary", "quality_overview"} <= {k["kind"] for k in r.json()["kinds"]}, r.text
 
 # happy path: the consumer sends facts only; the prompt is built here and carries the rules.
 seen = {}
@@ -117,6 +117,19 @@ for ok, lang in [
 # an old consumer that sends no `language` is untouched, and the Indonesian guard still works
 llm_extract.chat_text = lambda system, prompt: "Disarankan reject karena ada NOT OK."
 assert client.post(URL, json={"kind": "trial_summary", "facts": TRIAL_FACTS}).status_code == 422
+
+
+# quality_overview (Quality Overview AI monitor of the Trial app): about decisions, so the guard applies
+OVERVIEW_FACTS = ["Ada 6 FG yang dipantau.", "Hasil IPC terhadap IM: 1 FAIL dan 0 REVIEW.", "Hasil IPC FAIL: 1 FG (contoh kode: FG-001)."]
+llm_extract.chat_text = fake
+r = client.post(URL, json={"kind": "quality_overview", "facts": OVERVIEW_FACTS, "language": "en"})
+assert r.status_code == 200 and r.json()["kind"] == "quality_overview", r.text
+assert "siklus mutu" in seen["system"] and "Jangan menyarankan approve" in seen["system"]
+assert "Tulis jawaban dalam English" in seen["system"] and "- Ada 6 FG" in seen["prompt"]
+llm_extract.chat_text = lambda system, prompt: "FG-001 gagal di IPC, sebaiknya di-reject."
+assert client.post(URL, json={"kind": "quality_overview", "facts": OVERVIEW_FACTS}).status_code == 422
+llm_extract.chat_text = lambda system, prompt: "Satu FG (FG-001) memiliki hasil IPC FAIL; 6 FG dipantau."
+assert client.post(URL, json={"kind": "quality_overview", "facts": OVERVIEW_FACTS}).status_code == 200
 
 
 # Ollama down / empty answer -> 503

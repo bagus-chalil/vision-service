@@ -57,6 +57,25 @@ KINDS = {
         "intro": "Data trial:",
         "guard_decisions": True,
     },
+    "quality_overview": {
+        "label": "Pantauan ringkasan siklus mutu (PIE, Trial, IM, IPC)",
+        "system": (
+            "Kamu membantu tim QAC pabrik kosmetik membaca ringkasan siklus mutu produk: PIE, Trial validasi, "
+            "Instruksi Mutu (IM), dan In-Process Control (IPC). "
+            "Tulis satu-dua paragraf singkat (maksimal sekitar 150 kata), nada netral dan jelas. "
+            "Mulai dari gambaran umum (berapa FG dipantau dan di tahap mana sebagian besar berada), lalu sebut temuan "
+            "dengan urgensi tertinggi lebih dulu: hasil IPC FAIL, IPC berjalan tanpa IM efektif, feedback loop "
+            "yang masih terbuka. Sebut kode FG hanya jika ada pada fakta. Angka adalah hasil hitung sistem; "
+            "jangan menghitung ulang atau membulatkan sendiri. "
+            "Pertahankan makna tiap fakta persis apa adanya: kata seperti 'tanpa', 'belum', 'tidak' tidak boleh "
+            "dibalik atau dilunakkan (mis. 'IPC berjalan tanpa IM efektif' berarti IPC berjalan padahal belum ada IM efektif, "
+            "BUKAN IM dan IPC sama-sama berjalan). Jangan menggabungkan dua fakta menjadi satu kesimpulan baru. "
+            "Salin kode FG persis. "
+            + ADVISORY_RULES
+        ),
+        "intro": "Fakta siklus mutu saat ini:",
+        "guard_decisions": True,
+    },
     "ipc_client_issues": {
         "label": "Analisis log kendala lapangan IPC",
         "system": (
