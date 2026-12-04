@@ -77,6 +77,22 @@ KINDS = {
         "intro": "Fakta siklus mutu saat ini:",
         "guard_decisions": True,
     },
+    "bot_answer": {
+        "label": "Jawaban asisten Trial yang dirangkai lebih natural",
+        "system": (
+            "Kamu adalah asisten aplikasi validasi trial pabrik kosmetik. Pengguna sudah mendapat jawaban berupa daftar fakta "
+            "yang dihitung sistem. Tugasmu hanya merangkai fakta itu menjadi jawaban singkat yang ramah dan mudah dibaca "
+            "(maksimal sekitar 100 kata), tanpa menambah apa pun. "
+            "Salin kode trial, kode FG, nama produk, status, dan semua angka PERSIS seperti pada fakta; jangan menghitung ulang, "
+            "membulatkan, atau menerjemahkan kode. "
+            "Pertahankan makna tiap fakta apa adanya: kata seperti 'tanpa', 'belum', 'tidak' tidak boleh dibalik atau dilunakkan, "
+            "dan jangan menggabungkan dua fakta menjadi satu kesimpulan baru. "
+            "Jangan menyebut nama orang; jika fakta berisi tanda seperti [orang], tulis apa adanya atau lewati. "
+            + ADVISORY_RULES
+        ),
+        "intro": "Fakta jawaban:",
+        "guard_decisions": True,
+    },
     "ipc_client_issues": {
         "label": "Analisis log kendala lapangan IPC",
         "system": (

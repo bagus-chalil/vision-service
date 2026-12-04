@@ -132,6 +132,16 @@ llm_extract.chat_text = lambda system, prompt: "Satu FG (FG-001) memiliki hasil 
 assert client.post(URL, json={"kind": "quality_overview", "facts": OVERVIEW_FACTS}).status_code == 200
 
 
+# bot_answer (the Trial bot's answer made conversational): facts only, same advisory guard
+BOT_FACTS = ["Trial TRIAL-20260101-000000-AB12 (Tube X) berstatus In Review.", "Menunggu review dari 2 departemen."]
+llm_extract.chat_text = fake
+r = client.post(URL, json={"kind": "bot_answer", "facts": BOT_FACTS, "language": "ko"})
+assert r.status_code == 200 and r.json()["kind"] == "bot_answer", r.text
+assert "PERSIS" in seen["system"] and "Tulis jawaban dalam Korean" in seen["system"] and "- Trial TRIAL-" in seen["prompt"]
+llm_extract.chat_text = lambda system, prompt: "Sebaiknya di-approve saja."
+assert client.post(URL, json={"kind": "bot_answer", "facts": BOT_FACTS}).status_code == 422
+
+
 # Ollama down / empty answer -> 503
 def down(system, prompt):
     raise llm_extract.LlmUnavailable("ConnectionError: down")
