@@ -865,6 +865,11 @@ Endpoint `main.py`:
       consumer yang memakainya lagi di repo ini (ipc_app sudah pindah ke `ipc_client_issues`). Sengaja belum
       dihapus karena Vision Service harus di-deploy lebih dulu; hapus hanya setelah deploy terkonfirmasi
       dan user meminta.
+    - **Kind `bot_answer`** (2026-12-03): Asisten Trial "Jelaskan lebih natural". Consumer kirim fakta jawaban template
+      yang sudah disamarkan (tanpa nama/email); service hanya merangkai ulang jadi satu paragraf, tidak boleh menambah
+      angka/kode dan kena `guard_decisions` (tidak menyarankan approve/reject/hold). Cek `GET /api/insights/kinds`
+      setelah restart: harus memuat `bot_answer` (dan `quality_overview`). Route LLM bot (`/api/insights/route`) ada di
+      `tests/test_bot_route.py`. Tes: `LOAD_PADDLEOCR=0 python tests/test_insights.py` dan `tests/test_bot_route.py`.
     - Tes: `LOAD_PADDLEOCR=0 python tests/test_insights.py` (Ollama di-mock).
     - Urutan deploy: Vision Service DULU, baru consumer. Consumer yang memanggil sebelum Vision Service
       diperbarui mendapat 404 dan menampilkan "Vision Service belum diperbarui" (poin ringkasan berbasis
