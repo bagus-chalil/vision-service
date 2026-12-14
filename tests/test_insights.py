@@ -18,7 +18,7 @@ FACTS = ["Batch 26X228/CKB, produk Lipstik A.", "2 item NOT OK: Packing Primary 
 # kinds listing
 r = client.get("/api/insights/kinds")
 assert r.status_code == 200 and r.json()["kinds"][0]["kind"] == "ipc_batch_summary", r.text
-assert {"ipc_client_issues", "trial_summary", "quality_overview", "feedback_loop_draft"} <= {k["kind"] for k in r.json()["kinds"]}, r.text
+assert {"ipc_client_issues", "trial_summary", "quality_overview", "feedback_loop_draft", "risk_history_suggestion"} <= {k["kind"] for k in r.json()["kinds"]}, r.text
 
 # happy path: the consumer sends facts only; the prompt is built here and carries the rules.
 seen = {}
@@ -163,5 +163,15 @@ assert "- Aturan IM filling_weight: FAIL." in seen["prompt"]
 llm_extract.chat_text = lambda system, prompt: "Sebaiknya batch ini di-reject."
 r = client.post(URL, json={"kind": "feedback_loop_draft", "facts": LOOP_FACTS})
 assert r.status_code == 422 and r.json()["status"] == "ERROR", r.text
+
+# risk_history_suggestion: never proposes a risk level for the product being assessed, a recommended decision is refused
+RISK_FACTS = ["Departemen yang mengisi kartu: PRNI.", "Kasus lama PJ-NPD-2501-001 (FG sama): trial terakhir Pass, risiko akhir Medium."]
+llm_extract.chat_text = fake
+r = client.post(URL, json={"kind": "risk_history_suggestion", "facts": RISK_FACTS})
+assert r.status_code == 200 and r.json()["kind"] == "risk_history_suggestion", r.text
+assert "Jangan menyebut atau menyarankan tingkat risiko" in seen["system"] and "Jangan menyarankan approve" in seen["system"]
+assert "- Kasus lama PJ-NPD-2501-001 (FG sama)" in seen["prompt"]
+llm_extract.chat_text = lambda system, prompt: "Sebaiknya produk ini di-approve."
+assert client.post(URL, json={"kind": "risk_history_suggestion", "facts": RISK_FACTS}).status_code == 422
 
 print("insights OK")

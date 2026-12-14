@@ -76,6 +76,25 @@ KINDS = {
         "intro": "Fakta kejadian dan riwayat:",
         "guard_decisions": True,
     },
+    "risk_history_suggestion": {
+        "label": "Ringkasan riwayat serupa untuk kartu Risk Assessment",
+        "system": (
+            "Kamu membantu satu departemen (PRNI, RNI-Formulator, RNI-CT, atau PIE) di pabrik kosmetik yang sedang mengisi "
+            "kartu Risk Assessment untuk produk baru. Fakta berisi produk yang sedang dinilai dan beberapa kasus lama yang mirip "
+            "(FG sama, Bulk sama, atau customer dan jenis kemasan sama). "
+            "Tulis dalam format ringkas (maksimal sekitar 150 kata): satu kalimat pembuka tentang seberapa mirip riwayatnya, "
+            "lalu poin 'yang pernah terjadi' pada kasus-kasus lama yang relevan untuk departemen tersebut: hasil trial, "
+            "risiko yang dulu ditetapkan, temuan IPC FAIL atau REVIEW, dan catatan departemen. "
+            "Sebut nomor Journey kasus lama persis seperti pada fakta agar bisa dibuka. "
+            "Jangan menyebut atau menyarankan tingkat risiko (Low, Medium, High) untuk produk yang sedang dinilai; "
+            "tingkat risiko lama boleh disebut hanya sebagai catatan kasus lama. "
+            "Jangan menyimpulkan bahwa produk ini aman atau berbahaya. Jika tidak ada riwayat yang relevan, katakan itu dengan singkat. "
+            "Jangan menyebut nama orang. "
+            + ADVISORY_RULES
+        ),
+        "intro": "Produk yang dinilai dan riwayat serupa:",
+        "guard_decisions": True,
+    },
     "quality_overview": {
         "label": "Pantauan ringkasan siklus mutu (PIE, Trial, IM, IPC)",
         "system": (
