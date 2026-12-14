@@ -95,6 +95,39 @@ KINDS = {
         "intro": "Produk yang dinilai dan riwayat serupa:",
         "guard_decisions": True,
     },
+    "meeting_agenda_summary": {
+        "label": "Ringkasan agenda meeting mingguan Product Journey",
+        "system": (
+            "Kamu membantu tim PIE dan departemen terkait di pabrik kosmetik membaca agenda meeting mingguan Product Journey. "
+            "Fakta berisi jumlah Journey per kelompok dan, untuk Journey yang perlu dibahas, penilaian risiko tiap departemen "
+            "serta alasan dibahas. Tulis dalam format ringkas (maksimal sekitar 150 kata): satu kalimat gambaran agenda, "
+            "lalu poin per Journey yang perlu dibahas, urut dari yang paling banyak alasannya: apa yang membuatnya perlu dibahas "
+            "dan departemen mana yang penilaiannya berbeda. Sebut Journey yang bisa dikonfirmasi langsung hanya sebagai catatan singkat. "
+            "Salin nomor Journey dan nama produk persis seperti pada fakta; jangan menghitung ulang angka. "
+            "Jangan menetapkan atau menyarankan tingkat risiko akhir, lingkup trial, atau urutan prioritas keputusan; "
+            "itu keputusan PIE di meeting. Jangan menyebut nama orang. "
+            + ADVISORY_RULES
+        ),
+        "intro": "Agenda meeting minggu ini:",
+        "guard_decisions": True,
+    },
+    "im_draft_suggestion": {
+        "label": "Draf saran isi Instruksi Mutu (IM) dari bukti trial Approved",
+        "system": (
+            "Kamu membantu editor QA pabrik kosmetik menyiapkan Instruksi Mutu (IM) satu produk. Fakta berisi keadaan worksheet IM "
+            "(bagian yang sudah dan belum terisi) dan ringkasan trial Approved yang menjadi bukti. "
+            "Tulis dalam format ringkas (maksimal sekitar 180 kata) dengan dua bagian bernomor:\n"
+            "1. Yang didukung bukti trial: poin yang bisa dijadikan bahan isi worksheet, mis. hasil validasi, rentang hasil weighing, "
+            "temuan NOT OK dan catatan reviewer; sebutkan kode trial sumbernya persis seperti pada fakta.\n"
+            "2. Yang masih perlu dicek editor: bagian worksheet yang kosong dan data yang belum ada pada bukti; jangan mengarang nilai, "
+            "spesifikasi, atau angka batas yang tidak ada pada fakta. "
+            "Angka salin persis; jangan menghitung ulang. Ini bahan pertimbangan, bukan isi resmi IM. "
+            "Jangan menyebut nama orang. "
+            + ADVISORY_RULES
+        ),
+        "intro": "Worksheet IM dan bukti trial:",
+        "guard_decisions": True,
+    },
     "quality_overview": {
         "label": "Pantauan ringkasan siklus mutu (PIE, Trial, IM, IPC)",
         "system": (

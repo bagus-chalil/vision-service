@@ -18,7 +18,7 @@ FACTS = ["Batch 26X228/CKB, produk Lipstik A.", "2 item NOT OK: Packing Primary 
 # kinds listing
 r = client.get("/api/insights/kinds")
 assert r.status_code == 200 and r.json()["kinds"][0]["kind"] == "ipc_batch_summary", r.text
-assert {"ipc_client_issues", "trial_summary", "quality_overview", "feedback_loop_draft", "risk_history_suggestion"} <= {k["kind"] for k in r.json()["kinds"]}, r.text
+assert {"ipc_client_issues", "trial_summary", "quality_overview", "feedback_loop_draft", "risk_history_suggestion", "meeting_agenda_summary", "im_draft_suggestion"} <= {k["kind"] for k in r.json()["kinds"]}, r.text
 
 # happy path: the consumer sends facts only; the prompt is built here and carries the rules.
 seen = {}
@@ -173,5 +173,25 @@ assert "Jangan menyebut atau menyarankan tingkat risiko" in seen["system"] and "
 assert "- Kasus lama PJ-NPD-2501-001 (FG sama)" in seen["prompt"]
 llm_extract.chat_text = lambda system, prompt: "Sebaiknya produk ini di-approve."
 assert client.post(URL, json={"kind": "risk_history_suggestion", "facts": RISK_FACTS}).status_code == 422
+
+# meeting_agenda_summary: reading aid only, a recommended decision is refused
+MEET_FACTS = ["Agenda minggu ini: 1 Journey perlu dibahas di meeting, 0 bisa dikonfirmasi langsung.", "Journey PJ-NPD-2612-001 (Serum X), alasan dibahas: ada risiko High. Penilaian: PRNI: Low; PIE: High."]
+llm_extract.chat_text = fake
+r = client.post(URL, json={"kind": "meeting_agenda_summary", "facts": MEET_FACTS})
+assert r.status_code == 200 and r.json()["kind"] == "meeting_agenda_summary", r.text
+assert "Jangan menetapkan atau menyarankan tingkat risiko akhir" in seen["system"] and "Jangan menyarankan approve" in seen["system"]
+assert "- Journey PJ-NPD-2612-001 (Serum X)" in seen["prompt"]
+llm_extract.chat_text = lambda system, prompt: "Sebaiknya Journey ini di-approve."
+assert client.post(URL, json={"kind": "meeting_agenda_summary", "facts": MEET_FACTS}).status_code == 422
+
+# im_draft_suggestion: never invents values, a recommended decision is refused
+IM_FACTS = ["IM IM-ABC-001 revisi 1, status Draft, FG FG-1, Serum X.", "Bagian worksheet yang masih kosong: berat, coding.", "Trial Approved TRIAL-1 dipakai sebagai bukti:"]
+llm_extract.chat_text = fake
+r = client.post(URL, json={"kind": "im_draft_suggestion", "facts": IM_FACTS})
+assert r.status_code == 200 and r.json()["kind"] == "im_draft_suggestion", r.text
+assert "jangan mengarang nilai" in seen["system"] and "Jangan menyarankan approve" in seen["system"]
+assert "- Bagian worksheet yang masih kosong: berat, coding." in seen["prompt"]
+llm_extract.chat_text = lambda system, prompt: "Sebaiknya IM ini di-approve."
+assert client.post(URL, json={"kind": "im_draft_suggestion", "facts": IM_FACTS}).status_code == 422
 
 print("insights OK")
