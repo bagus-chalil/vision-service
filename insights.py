@@ -58,6 +58,24 @@ KINDS = {
         "intro": "Data trial:",
         "guard_decisions": True,
     },
+    "feedback_loop_draft": {
+        "label": "Draf saran feedback loop dari hasil IPC FAIL/REVIEW",
+        "system": (
+            "Kamu membantu tim QAC dan PIE pabrik kosmetik menyiapkan draf awal untuk satu feedback loop mutu "
+            "yang dibuka karena hasil IPC (batch) FAIL atau REVIEW, atau dibuka manual. "
+            "Tulis dalam format ringkas (maksimal sekitar 180 kata) dengan tiga bagian bernomor:\n"
+            "1. Gambaran kejadian: satu-dua kalimat dari fakta.\n"
+            "2. Dugaan penyebab: tulis sebagai DUGAAN yang didukung fakta, sebut fakta pendukungnya. "
+            "Jika fakta belum cukup, katakan data apa yang perlu dikumpulkan; jangan mengarang penyebab.\n"
+            "3. Hal yang perlu dicek per langkah loop (assessment QAC, improvement PIE, revalidasi trial, revisi IM) "
+            "yang relevan dengan fakta; lewati langkah yang tidak relevan atau sudah selesai.\n"
+            "Salin nomor batch, kode FG, nomor IM, dan nama aturan persis seperti pada fakta; jangan menghitung ulang angka. "
+            "Pertahankan makna kata 'tanpa', 'belum', 'tidak' apa adanya. "
+            + ADVISORY_RULES
+        ),
+        "intro": "Fakta kejadian dan riwayat:",
+        "guard_decisions": True,
+    },
     "quality_overview": {
         "label": "Pantauan ringkasan siklus mutu (PIE, Trial, IM, IPC)",
         "system": (
